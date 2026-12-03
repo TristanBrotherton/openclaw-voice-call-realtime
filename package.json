@@ -18,7 +18,7 @@
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.1",
     "commander": "^15.1.0",
-    "openclaw": "2026.11.8",
+    "openclaw": "2026.11.10",
     "tsx": "^4.23.15",
     "typescript": "7.0",
     "vitest": "^5.1.1",
