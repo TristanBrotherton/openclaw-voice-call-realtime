@@ -819,12 +819,18 @@ export class CallManager {
    * falling back to the persistent store (for ended calls).
    */
   async findCall(callIdOrProviderCallId: string): Promise<CallRecord | undefined> {
-    return (
+    const live =
       this.getCall(callIdOrProviderCallId) ??
       this.getCallByProviderCallId(callIdOrProviderCallId) ??
-      this.getRecentCallByProviderCallId(callIdOrProviderCallId) ??
-      (await findCallInStore(this.storePath, callIdOrProviderCallId))
-    );
+      this.getRecentCallByProviderCallId(callIdOrProviderCallId);
+    // A copy, never the live record: callers hand the result to OpenClaw
+    // (gateway responses, tool results), which deep-freezes it. A frozen live
+    // record makes the next event's push throw and took the gateway down
+    // (2026-12-08, status polled during an IVR call).
+    if (live) {
+      return structuredClone(live);
+    }
+    return findCallInStore(this.storePath, callIdOrProviderCallId);
   }
 
   /**
@@ -923,6 +929,19 @@ export class CallManager {
    * Process a webhook event.
    */
   processEvent(event: NormalizedEvent): void {
+    try {
+      this.processEventUnsafe(event);
+    } catch (err) {
+      // Called from timers and socket handlers: an exception here would be
+      // uncaught and take the whole gateway down with it.
+      console.error(
+        `[voice-call] Failed to process ${event.type} for ${event.callId}:`,
+        err instanceof Error ? (err.stack ?? err.message) : String(err),
+      );
+    }
+  }
+
+  private processEventUnsafe(event: NormalizedEvent): void {
     // Transcript lines that arrive just after the end (in-flight transcription
     // at hangup) go to the recently-ended call instead of being dropped.
     if (
