@@ -55,6 +55,7 @@
     "ws": "$ws",
     "minimatch": "^11.0.8",
     "css-what": "^8.1.0",
-    "@stablelib/ed25519": "^2.1.2"
+    "@stablelib/ed25519": "^2.1.2",
+    "domutils": "^4.1.0"
   }
 }
